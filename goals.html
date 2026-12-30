@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - Savings Goals</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:850px;margin:auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+h1{text-align:center;color:#2563eb}
+.card{background:white;padding:20px;border-radius:14px;margin:16px 0;box-shadow:0 3px 12px #00000010}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.delete{background:#dc2626;width:auto;padding:8px 12px}
+.goal{padding:15px 0;border-bottom:1px solid #e5e7eb}
+.progress{height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin:10px 0}
+.bar{height:100%;background:#16a34a}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+<h1>🎯 Savings Goals</h1>
+
+<div class="card">
+<h3>Create New Goal</h3>
+<label>Goal Name</label>
+<input id="name" type="text" placeholder="Example: Emergency Fund">
+<label>Category</label>
+<select id="category">
+<option>Emergency Fund</option>
+<option>Travel</option>
+<option>Education</option>
+<option>Personal</option>
+<option>Other</option>
+</select>
+<label>Target Amount (₹)</label>
+<input id="target" type="number" min="1" step="0.01" placeholder="Enter target amount">
+<button onclick="addGoal()">Create Goal</button>
+</div>
+
+<div class="card">
+<h3>My Goals</h3>
+<div id="goalsList"></div>
+</div>
+</div>
+
+<script>
+let goals=[];
+try{
+goals=JSON.parse(localStorage.getItem("juvistaGoals"))||[];
+if(!Array.isArray(goals))goals=[];
+}catch(e){goals=[];}
+
+function save(){
+localStorage.setItem("juvistaGoals",JSON.stringify(goals));
+}
+
+function safe(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function money(value){
+return "₹"+Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function addGoal(){
+const name=document.getElementById("name").value.trim();
+const category=document.getElementById("category").value;
+const target=Number(document.getElementById("target").value);
+
+if(!name){alert("Enter goal name");return;}
+if(!Number.isFinite(target)||target<=0){alert("Enter a valid target amount");return;}
+
+goals.push({
+id:Date.now().toString(),
+name:name,
+category:category,
+target:target,
+saved:0
+});
+
+save();
+document.getElementById("name").value="";
+document.getElementById("target").value="";
+render();
+alert("Goal created successfully!");
+}
+
+function addSavings(id){
+const amount=Number(document.getElementById("add-"+id).value);
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid savings amount");return;
+}
+const goal=goals.find(g=>String(g.id)===String(id));
+if(!goal)return;
+goal.saved=(Number(goal.saved)||0)+amount;
+save();
+render();
+}
+
+function deleteGoal(id){
+if(confirm("Delete this goal?")){
+goals=goals.filter(g=>String(g.id)!==String(id));
+save();
+render();
+}
+}
+
+function render(){
+let html="";
+goals.forEach(g=>{
+const target=Number(g.target)||0;
+const saved=Number(g.saved)||0;
+const remaining=Math.max(0,target-saved);
+const percent=target>0?Math.min(100,(saved/target)*100):0;
+
+html+=`
+<div class="goal">
+<h3>${safe(g.name)}</h3>
+<p class="small">${safe(g.category||"Other")}</p>
+<p>Target: <strong>${money(target)}</strong></p>
+<p>Saved: <strong>${money(saved)}</strong></p>
+<p>Remaining: <strong>${money(remaining)}</strong></p>
+<div class="progress"><div class="bar" style="width:${percent}%"></div></div>
+<p>${percent.toFixed(1)}% completed</p>
+<input type="number" min="0.01" step="0.01" id="add-${safe(g.id)}" placeholder="Add savings amount">
+<button onclick="addSavings('${safe(g.id)}')">Add Savings</button>
+<button class="delete" onclick="deleteGoal('${safe(g.id)}')">Delete Goal</button>
+</div>`;
+});
+document.getElementById("goalsList").innerHTML=html||"<p>No goals created yet.</p>";
+}
+
+render();
+</script>
+</body>
+</html>

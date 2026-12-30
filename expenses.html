@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - Expense Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:850px;margin:auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+h1{text-align:center;color:#2563eb}
+.card{background:white;padding:20px;border-radius:14px;margin:16px 0;box-shadow:0 3px 12px #00000010}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.delete{background:#dc2626;width:auto;padding:8px 12px}
+.total{font-size:26px;font-weight:bold;color:#dc2626}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #e5e7eb}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+
+<h1>💸 Expense Tracker</h1>
+
+<div class="card">
+<h3>Add New Expense</h3>
+
+<label>Category</label>
+<select id="category">
+<option value="Food">Food</option>
+<option value="Travel">Travel</option>
+<option value="Shopping">Shopping</option>
+<option value="Bills">Bills</option>
+<option value="Education">Education</option>
+<option value="Other">Other</option>
+</select>
+
+<label>Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" placeholder="Enter amount">
+
+<label>Date</label>
+<input type="date" id="date">
+
+<label>Description</label>
+<input type="text" id="description" placeholder="Enter description">
+
+<button onclick="addExpense()">Add Expense</button>
+</div>
+
+<div class="card">
+<h3>📊 Expense Summary</h3>
+<p>Total Expenses</p>
+<div class="total" id="total">₹0</div>
+<p>This Month: <strong id="monthly">₹0</strong></p>
+<p>Total Entries: <strong id="count">0</strong></p>
+</div>
+
+<div class="card">
+<h3>📋 Expense History</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+let expenses=[];
+
+try{
+expenses=JSON.parse(localStorage.getItem("juvistaExpenses"))||[];
+if(!Array.isArray(expenses)) expenses=[];
+}catch(e){
+expenses=[];
+}
+
+document.getElementById("date").value=
+new Date().toLocaleDateString("en-CA");
+
+function saveExpenses(){
+localStorage.setItem("juvistaExpenses",JSON.stringify(expenses));
+}
+
+function formatMoney(value){
+return "₹"+Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function addExpense(){
+const category=document.getElementById("category").value;
+const amount=Number(document.getElementById("amount").value);
+const date=document.getElementById("date").value;
+const description=document.getElementById("description").value.trim();
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid expense amount");
+return;
+}
+
+if(!date){
+alert("Select expense date");
+return;
+}
+
+expenses.push({
+id:Date.now().toString(),
+category:category,
+amount:amount,
+date:date,
+description:description
+});
+
+saveExpenses();
+
+document.getElementById("amount").value="";
+document.getElementById("description").value="";
+
+renderExpenses();
+alert("Expense added successfully!");
+}
+
+function deleteExpense(id){
+if(confirm("Do you want to delete this expense?")){
+expenses=expenses.filter(item=>String(item.id)!==String(id));
+saveExpenses();
+renderExpenses();
+}
+}
+
+function renderExpenses(){
+let total=0;
+let monthly=0;
+let history="";
+
+const now=new Date();
+const currentMonth=now.getMonth();
+const currentYear=now.getFullYear();
+
+expenses.forEach(item=>{
+const amount=Number(item.amount)||0;
+total+=amount;
+
+const d=new Date(item.date+"T00:00:00");
+if(!isNaN(d)&&d.getMonth()===currentMonth&&d.getFullYear()===currentYear){
+monthly+=amount;
+}
+
+history+=`
+<div class="entry">
+<div>
+<strong>${escapeHTML(item.category||"Other")}</strong>
+<br>${formatMoney(amount)}
+<br><span class="small">${escapeHTML(item.date||"")}</span>
+<br><span class="small">${escapeHTML(item.description||"")}</span>
+</div>
+<button class="delete" onclick="deleteExpense('${String(item.id).replace(/'/g,"")}')">Delete</button>
+</div>`;
+});
+
+document.getElementById("total").textContent=formatMoney(total);
+document.getElementById("monthly").textContent=formatMoney(monthly);
+document.getElementById("count").textContent=expenses.length;
+document.getElementById("history").innerHTML=
+history||"<p>No expenses added yet.</p>";
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});
+}
+
+renderExpenses();
+</script>
+</body>
+</html>

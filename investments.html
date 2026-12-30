@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - Investment Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:850px;margin:auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+h1{text-align:center;color:#2563eb}
+.card{background:white;padding:20px;border-radius:14px;margin:16px 0;box-shadow:0 3px 12px #00000010}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.delete{background:#dc2626;width:auto;padding:8px 12px}
+.total{font-size:26px;font-weight:bold;color:#16a34a}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #e5e7eb}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+
+<h1>📈 Investment Tracker</h1>
+
+<div class="card">
+<h3>Add Investment</h3>
+
+<label>Investment Type</label>
+<select id="type">
+<option value="SIP">SIP</option>
+<option value="Mutual Fund">Mutual Fund</option>
+<option value="Stocks">Stocks</option>
+<option value="FD">Fixed Deposit (FD)</option>
+<option value="RD">Recurring Deposit (RD)</option>
+<option value="Other">Other</option>
+</select>
+
+<label>Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" placeholder="Enter amount">
+
+<label>Date</label>
+<input type="date" id="date">
+
+<label>Notes</label>
+<input type="text" id="notes" placeholder="Enter notes">
+
+<button onclick="addInvestment()">Add Investment</button>
+</div>
+
+<div class="card">
+<h3>📊 Investment Summary</h3>
+<p>Total Amount Recorded</p>
+<div class="total" id="total">₹0</div>
+<p>Total Entries: <strong id="count">0</strong></p>
+</div>
+
+<div class="card">
+<h3>📋 Investment History</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+let investments=[];
+
+try{
+investments=JSON.parse(localStorage.getItem("juvistaInvestments"))||[];
+if(!Array.isArray(investments)) investments=[];
+}catch(e){
+investments=[];
+}
+
+document.getElementById("date").value=
+new Date().toLocaleDateString("en-CA");
+
+function saveInvestments(){
+localStorage.setItem("juvistaInvestments",JSON.stringify(investments));
+}
+
+function money(value){
+return "₹"+Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function addInvestment(){
+const type=document.getElementById("type").value;
+const amount=Number(document.getElementById("amount").value);
+const date=document.getElementById("date").value;
+const notes=document.getElementById("notes").value.trim();
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Enter a valid amount");
+return;
+}
+if(!date){
+alert("Select a date");
+return;
+}
+
+investments.push({
+id:Date.now().toString(),
+type:type,
+amount:amount,
+date:date,
+notes:notes
+});
+
+saveInvestments();
+document.getElementById("amount").value="";
+document.getElementById("notes").value="";
+render();
+alert("Investment entry saved successfully!");
+}
+
+function deleteInvestment(id){
+if(confirm("Delete this investment entry?")){
+investments=investments.filter(x=>String(x.id)!==String(id));
+saveInvestments();
+render();
+}
+}
+
+function render(){
+let total=0;
+let html="";
+
+investments.forEach(item=>{
+const amount=Number(item.amount)||0;
+total+=amount;
+
+html+=`
+<div class="entry">
+<div>
+<strong>${escapeHTML(item.type||"Other")}</strong>
+<br>${money(amount)}
+<br><span class="small">${escapeHTML(item.date||"")}</span>
+<br><span class="small">${escapeHTML(item.notes||"")}</span>
+</div>
+<button class="delete" onclick="deleteInvestment('${String(item.id).replace(/'/g,"")}')">Delete</button>
+</div>`;
+});
+
+document.getElementById("total").textContent=money(total);
+document.getElementById("count").textContent=investments.length;
+document.getElementById("history").innerHTML=
+html||"<p>No investment entries yet.</p>";
+}
+
+render();
+</script>
+</body>
+</html>

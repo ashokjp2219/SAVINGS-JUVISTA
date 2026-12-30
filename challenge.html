@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JUVISTA - 365 Days Challenge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
+header{background:linear-gradient(120deg,#101b3c,#263f75);color:white;text-align:center;padding:25px}
+.container{max-width:900px;margin:25px auto;padding:15px}
+.back{display:inline-block;background:#1e3a8a;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;margin-bottom:20px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.value{font-size:25px;font-weight:bold;color:#1d4ed8}
+input{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#1d4ed8;color:white;border:0;padding:11px 17px;border-radius:8px;cursor:pointer}
+.delete{background:#dc2626;padding:7px 10px}
+.progress{height:15px;background:#e2e8f0;border-radius:20px;overflow:hidden}
+#progressBar{height:100%;width:0;background:#16a34a;transition:width .3s}
+.day{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap}
+.done{background:#dcfce7;border-radius:8px}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📅 365 Days Savings Challenge</h1>
+<p>January 1 - December 31, 2027</p>
+</header>
+
+<div class="container">
+
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+
+<div class="summary">
+<div class="card">
+<h3>Total Saved</h3>
+<div class="value" id="totalSaved">₹0</div>
+</div>
+<div class="card">
+<h3>Completed Days</h3>
+<div class="value" id="completedDays">0 / 365</div>
+</div>
+<div class="card">
+<h3>Progress</h3>
+<div class="value" id="percentage">0%</div>
+</div>
+</div>
+
+<div class="card">
+<h2>📈 Challenge Progress</h2>
+<div class="progress">
+<div id="progressBar"></div>
+</div>
+<p class="small" id="progressText">0 of 365 days completed</p>
+</div>
+
+<div class="card">
+<h2>➕ Add Daily Savings</h2>
+
+<label>Select Date</label>
+<input type="date" id="dateInput" min="2027-01-01" max="2027-12-31">
+
+<label>Amount (₹)</label>
+<input type="number" id="amountInput" min="1" placeholder="Enter savings amount">
+
+<button onclick="saveDay()">Save Daily Savings</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>📋 365 Days Checklist</h2>
+<p class="small">Green = Completed | White = Pending</p>
+<div id="dayList"></div>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY="juvistaChallenge2027";
+let entries={};
+
+function loadData(){
+try{
+const saved=JSON.parse(localStorage.getItem(STORAGE_KEY))||{};
+entries=saved.entries||{};
+}catch(e){
+entries={};
+}
+}
+
+function saveDay(){
+const date=document.getElementById("dateInput").value;
+const amount=Number(document.getElementById("amountInput").value);
+
+if(!date||!date.startsWith("2027-")){
+alert("Please select a date in 2027.");
+return;
+}
+
+if(!Number.isFinite(amount)||amount<=0){
+alert("Please enter a valid savings amount.");
+return;
+}
+
+entries[date]=amount;
+document.getElementById("amountInput").value="";
+document.getElementById("message").textContent="Savings successfully saved!";
+update();
+}
+
+function deleteDay(date){
+if(!confirm("Delete this day's savings?"))return;
+
+delete entries[date];
+update();
+}
+
+function update(){
+let total=0;
+let completed=0;
+const list=document.getElementById("dayList");
+list.innerHTML="";
+
+for(let i=0;i<365;i++){
+const date=new Date(Date.UTC(2027,0,1+i));
+const dateString=date.toISOString().split("T")[0];
+const amount=Number(entries[dateString])||0;
+
+const day=document.createElement("div");
+day.className="day"+(amount>0?" done":"");
+
+const label=document.createElement("span");
+label.textContent="Day "+(i+1)+" - "+dateString;
+
+const detail=document.createElement("span");
+detail.textContent=amount>0?"₹"+amount.toLocaleString("en-IN"):"Pending";
+
+day.appendChild(label);
+day.appendChild(detail);
+
+if(amount>0){
+total+=amount;
+completed++;
+
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="delete";
+del.onclick=()=>deleteDay(dateString);
+day.appendChild(del);
+}else{
+const pending=document.createElement("span");
+pending.textContent="⬜";
+day.appendChild(pending);
+}
+
+list.appendChild(day);
+}
+
+const percent=(completed/365)*100;
+
+document.getElementById("totalSaved").textContent="₹"+total.toLocaleString("en-IN");
+document.getElementById("completedDays").textContent=completed+" / 365";
+document.getElementById("percentage").textContent=percent.toFixed(1)+"%";
+document.getElementById("progressBar").style.width=percent+"%";
+document.getElementById("progressText").textContent=completed+" of 365 days completed";
+
+localStorage.setItem(STORAGE_KEY,JSON.stringify({entries:entries}));
+}
+
+loadData();
+update();
+</script>
+
+</body>
+</html>

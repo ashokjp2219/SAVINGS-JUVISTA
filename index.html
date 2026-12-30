@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAVINGS JUVISTA - Savings Tracker</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<meta name="theme-color" content="#07152e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JUVISTA">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:linear-gradient(120deg,#101b3c,#263f75);color:white;padding:25px;text-align:center}
+.container{max-width:850px;margin:25px auto;padding:15px}
+.back{display:inline-block;background:#1e3a8a;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;margin-bottom:20px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.value{font-size:27px;font-weight:bold;color:#1d4ed8}
+input{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+label{font-weight:bold}
+button{background:#1d4ed8;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;font-size:15px}
+.delete{background:#dc2626;padding:8px 12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 8px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#eaf0fa}
+.table-wrap{overflow-x:auto}
+.message{color:#15803d;font-weight:bold}
+</style>
+</head>
+
+<body>
+<header>
+<h1>💰 SAVINGS JUVISTA</h1>
+<p>My Personal Savings Tracker</p>
+</header>
+
+<div class="container">
+<a class="back" href="dashboard.html">🏠 Back to Dashboard</a>
+
+<div class="summary">
+<div class="card">
+<h3>Total Savings</h3>
+<div class="value" id="totalSavings">₹0</div>
+</div>
+<div class="card">
+<h3>Total Entries</h3>
+<div class="value" id="totalEntries">0</div>
+</div>
+</div>
+
+<div class="card">
+<h2>➕ Add Your Savings</h2>
+<label>Amount (₹)</label>
+<input type="number" id="amount" placeholder="Enter amount" min="1">
+
+<label>Date</label>
+<input type="date" id="date">
+
+<label>Description</label>
+<input type="text" id="note" placeholder="Example: Daily savings">
+
+<button onclick="addSaving()">Save Savings</button>
+<p class="message" id="message"></p>
+</div>
+
+<div class="card">
+<h2>📋 Savings History</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Amount</th>
+<th>Description</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+<p id="emptyMessage">No savings entries yet.</p>
+</div>
+</div>
+
+<script>
+let savings=[];
+
+function loadSavings(){
+try{
+savings=JSON.parse(localStorage.getItem("juvistaSavings"))||[];
+}catch(e){
+savings=[];
+}
+displaySavings();
+}
+
+function addSaving(){
+const amount=Number(document.getElementById("amount").value);
+const dateInput=document.getElementById("date");
+const noteInput=document.getElementById("note");
+
+if(!amount||amount<=0||!dateInput.value){
+alert("Please enter a valid amount and date.");
+return;
+}
+
+savings.push({
+id:Date.now().toString(),
+amount:amount,
+date:dateInput.value,
+note:noteInput.value.trim()
+});
+
+localStorage.setItem("juvistaSavings",JSON.stringify(savings));
+document.getElementById("amount").value="";
+document.getElementById("note").value="";
+document.getElementById("message").textContent="Savings successfully saved!";
+displaySavings();
+}
+
+function deleteSaving(id){
+if(!confirm("Delete this savings entry?"))return;
+savings=savings.filter(item=>String(item.id)!==String(id));
+localStorage.setItem("juvistaSavings",JSON.stringify(savings));
+displaySavings();
+}
+
+function displaySavings(){
+const history=document.getElementById("history");
+history.innerHTML="";
+let total=0;
+
+savings.forEach(item=>{
+total+=Number(item.amount)||0;
+const row=document.createElement("tr");
+
+const dateCell=document.createElement("td");
+dateCell.textContent=item.date||"";
+
+const amountCell=document.createElement("td");
+amountCell.textContent="₹"+Number(item.amount||0).toLocaleString("en-IN");
+
+const noteCell=document.createElement("td");
+noteCell.textContent=item.note||"";
+
+const actionCell=document.createElement("td");
+const deleteButton=document.createElement("button");
+deleteButton.textContent="Delete";
+deleteButton.className="delete";
+deleteButton.onclick=()=>deleteSaving(item.id);
+
+actionCell.appendChild(deleteButton);
+row.append(dateCell,amountCell,noteCell,actionCell);
+history.appendChild(row);
+});
+
+document.getElementById("totalSavings").textContent="₹"+total.toLocaleString("en-IN");
+document.getElementById("totalEntries").textContent=savings.length;
+document.getElementById("emptyMessage").style.display=savings.length?"none":"block";
+}
+
+document.getElementById("date").value=new Date().toISOString().split("T")[0];
+loadSavings();
+
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./service-worker.js")
+.catch(error=>console.log("Service worker error:",error));
+});
+}
+</script>
+</body>
+</html>

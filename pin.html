@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - PIN Security</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:500px;margin:30px auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+.card{background:white;padding:24px;border-radius:14px;box-shadow:0 3px 12px #00000010}
+h1{text-align:center;color:#2563eb}
+input,select,button{width:100%;padding:13px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.secondary{background:#475569}
+.section{display:none}
+.message{font-size:14px;color:#dc2626}
+</style>
+</head>
+<body>
+<div class="container">
+
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+
+<div class="card">
+<h1>🔐 PIN Security</h1>
+
+<div id="setupSection" class="section">
+<h3>Create Your PIN</h3>
+<input type="password" id="newPin" maxlength="4" inputmode="numeric" placeholder="Enter 4-digit PIN">
+<input type="password" id="confirmPin" maxlength="4" inputmode="numeric" placeholder="Confirm PIN">
+
+<h3>Security Question</h3>
+<select id="securityQuestion">
+<option value="">Select a question</option>
+<option>What is your favourite colour?</option>
+<option>What is your favourite food?</option>
+<option>What is your favourite place?</option>
+<option>What was your childhood nickname?</option>
+</select>
+
+<input type="text" id="securityAnswer" placeholder="Enter your answer">
+<button onclick="createPin()">Save PIN</button>
+<p class="message" id="setupMessage"></p>
+</div>
+
+<div id="forgotSection" class="section">
+<h3>Forgot PIN?</h3>
+<p id="questionText"></p>
+<input type="text" id="forgotAnswer" placeholder="Enter your security answer">
+<button onclick="verifyAnswer()">Verify Answer</button>
+<p class="message" id="forgotMessage"></p>
+
+<div id="resetSection" class="section">
+<h3>Create New PIN</h3>
+<input type="password" id="resetPin" maxlength="4" inputmode="numeric" placeholder="New 4-digit PIN">
+<input type="password" id="resetConfirm" maxlength="4" inputmode="numeric" placeholder="Confirm new PIN">
+<button onclick="resetPin()">Update PIN</button>
+</div>
+</div>
+
+<div id="statusSection" class="section">
+<h3>PIN Security Status</h3>
+<p>Your PIN has been created.</p>
+<button onclick="showForgot()">Forgot / Reset PIN</button>
+</div>
+
+</div>
+</div>
+
+<script>
+const setup=document.getElementById("setupSection");
+const forgot=document.getElementById("forgotSection");
+const reset=document.getElementById("resetSection");
+const statusBox=document.getElementById("statusSection");
+
+function showOnly(section){
+setup.style.display="none";
+forgot.style.display="none";
+statusBox.style.display="none";
+reset.style.display="none";
+section.style.display="block";
+}
+
+function createPin(){
+const pin=document.getElementById("newPin").value;
+const confirm=document.getElementById("confirmPin").value;
+const question=document.getElementById("securityQuestion").value;
+const answer=document.getElementById("securityAnswer").value.trim();
+
+if(!/^[0-9]{4}$/.test(pin)){
+alert("PIN must contain exactly 4 digits.");
+return;
+}
+if(pin!==confirm){
+alert("PINs do not match.");
+return;
+}
+if(!question||!answer){
+alert("Select a security question and enter an answer.");
+return;
+}
+
+localStorage.setItem("juvistaPin",pin);
+localStorage.setItem("juvistaSecurityQuestion",question);
+localStorage.setItem("juvistaSecurityAnswer",answer.toLowerCase());
+
+alert("PIN created successfully!");
+showOnly(statusBox);
+}
+
+function showForgot(){
+const question=localStorage.getItem("juvistaSecurityQuestion");
+if(!question){
+alert("No security question found. Please create your PIN first.");
+return;
+}
+document.getElementById("questionText").textContent=question;
+document.getElementById("forgotAnswer").value="";
+document.getElementById("forgotMessage").textContent="";
+showOnly(forgot);
+}
+
+function verifyAnswer(){
+const saved=localStorage.getItem("juvistaSecurityAnswer")||"";
+const answer=document.getElementById("forgotAnswer").value.trim().toLowerCase();
+
+if(!answer){
+alert("Enter your security answer.");
+return;
+}
+
+if(answer===saved){
+reset.style.display="block";
+document.getElementById("forgotMessage").textContent="Answer verified. Create your new PIN.";
+}else{
+document.getElementById("forgotMessage").textContent="Incorrect answer. Please try again.";
+}
+}
+
+function resetPin(){
+const pin=document.getElementById("resetPin").value;
+const confirm=document.getElementById("resetConfirm").value;
+
+if(!/^[0-9]{4}$/.test(pin)){
+alert("Enter a valid 4-digit PIN.");
+return;
+}
+if(pin!==confirm){
+alert("PINs do not match.");
+return;
+}
+
+localStorage.setItem("juvistaPin",pin);
+alert("PIN updated successfully!");
+showOnly(statusBox);
+}
+
+if(localStorage.getItem("juvistaPin")){
+showOnly(statusBox);
+}else{
+showOnly(setup);
+}
+</script>
+</body>
+</html>

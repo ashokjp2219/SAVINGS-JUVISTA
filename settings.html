@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JUVISTA - Settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:Arial;background:#f2f5fa;color:#222}
+.container{max-width:650px;margin:auto}
+h1{text-align:center;color:#3448a0}
+.card{background:white;padding:20px;margin:16px 0;border-radius:15px;box-shadow:0 3px 12px #0001}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px}
+button{padding:11px 15px;border:0;border-radius:8px;background:#4055bd;color:white;margin:7px 4px 0 0;cursor:pointer}
+.danger{background:#d94343}
+.back{background:#555}
+.profile{text-align:center}
+#preview{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#e5e8f0;border:3px solid #4055bd}
+small{color:#666}
+body.dark{background:#171923;color:#eee}
+body.dark .card{background:#252938;color:#eee}
+body.dark input,body.dark select{background:#303648;color:white;border-color:#555}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>⚙️ Settings & Profile</h1>
+<button class="back" onclick="location.href='dashboard.html'">← Dashboard</button>
+
+<div class="card profile">
+<h2>My Profile</h2>
+<img id="preview" alt="Profile photo">
+<label for="photo">Choose Profile Photo</label>
+<input type="file" id="photo" accept="image/*">
+<button onclick="removePhoto()" class="danger">Remove Photo</button>
+<label for="name">Your Name</label>
+<input id="name" placeholder="Enter your name">
+<label for="currency">Currency</label>
+<select id="currency">
+<option value="INR">Indian Rupee (₹)</option>
+<option value="USD">US Dollar ($)</option>
+</select>
+<br>
+<button onclick="saveSettings()">Save Settings</button>
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>Appearance</h2>
+<label for="theme">Choose Theme</label>
+<select id="theme">
+<option value="light">Light Mode</option>
+<option value="dark">Dark Mode</option>
+</select>
+<button onclick="applyTheme()">Apply Theme</button>
+</div>
+
+<div class="card">
+<h2>Backup & Restore</h2>
+<p>Download your JUVISTA data as a backup file.</p>
+<button onclick="downloadBackup()">Download Backup</button>
+<hr>
+<label for="backupFile">Restore Backup File</label>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button onclick="restoreBackup()">Restore Backup</button>
+<p id="backupMessage"></p>
+</div>
+
+<div class="card">
+<h2>About JUVISTA</h2>
+<p>SAVINGS JUVISTA - Your Personal Savings Tracker.</p>
+<p>Track savings, challenges, expenses, investments and goals.</p>
+<small>Your information is stored locally in this browser.</small>
+</div>
+</div>
+
+<script>
+const keys=[
+"juvistaSavings",
+"juvistaChallenge2027",
+"juvistaPlans",
+"juvistaExpenses",
+"juvistaInvestments",
+"juvistaGoals",
+"juvistaSettings",
+"juvistaTheme"
+];
+
+let settings={name:"",currency:"INR",photo:""};
+
+function loadSettings(){
+try{
+const saved=JSON.parse(localStorage.getItem("juvistaSettings")||"{}");
+settings={...settings,...saved};
+}catch(e){}
+document.getElementById("name").value=settings.name||"";
+document.getElementById("currency").value=settings.currency||"INR";
+document.getElementById("preview").src=settings.photo||"";
+const theme=localStorage.getItem("juvistaTheme")||"light";
+document.getElementById("theme").value=theme;
+document.body.classList.toggle("dark",theme==="dark");
+}
+
+document.getElementById("photo").addEventListener("change",function(){
+const file=this.files[0];
+if(!file)return;
+if(!file.type.startsWith("image/")){
+alert("Please select an image file.");
+this.value="";
+return;
+}
+if(file.size>2*1024*1024){
+alert("Please choose a photo smaller than 2 MB.");
+this.value="";
+return;
+}
+const reader=new FileReader();
+reader.onload=function(){
+settings.photo=reader.result;
+document.getElementById("preview").src=settings.photo;
+};
+reader.readAsDataURL(file);
+});
+
+function saveSettings(){
+settings.name=document.getElementById("name").value.trim();
+settings.currency=document.getElementById("currency").value;
+try{
+localStorage.setItem("juvistaSettings",JSON.stringify(settings));
+document.getElementById("message").textContent="Settings saved successfully!";
+}catch(e){
+alert("Could not save. Please choose a smaller photo.");
+}
+}
+
+function removePhoto(){
+settings.photo="";
+document.getElementById("preview").src="";
+document.getElementById("photo").value="";
+saveSettings();
+}
+
+function applyTheme(){
+const theme=document.getElementById("theme").value;
+localStorage.setItem("juvistaTheme",theme);
+document.body.classList.toggle("dark",theme==="dark");
+}
+
+function downloadBackup(){
+const backup={};
+keys.forEach(key=>{
+const value=localStorage.getItem(key);
+if(value!==null)backup[key]=value;
+});
+const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="JUVISTA-Backup.json";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreBackup(){
+const file=document.getElementById("backupFile").files[0];
+if(!file){alert("Please select a backup file.");return;}
+const reader=new FileReader();
+reader.onload=function(){
+try{
+const backup=JSON.parse(reader.result);
+if(!backup||typeof backup!=="object"||Array.isArray(backup))throw new Error();
+if(!confirm("Restore this backup? Current saved data may be replaced."))return;
+keys.forEach(key=>{
+if(Object.prototype.hasOwnProperty.call(backup,key)){
+localStorage.setItem(key,backup[key]);
+}else{
+localStorage.removeItem(key);
+}
+});
+alert("Backup restored successfully!");
+location.reload();
+}catch(e){
+document.getElementById("backupMessage").textContent="Invalid backup file.";
+}
+};
+reader.readAsText(file);
+}
+
+loadSettings();
+</script>
+</body>
+</html>

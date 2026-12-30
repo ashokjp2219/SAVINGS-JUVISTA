@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - Savings Plans</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#1f2937;padding:20px}
+.container{max-width:850px;margin:auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+h1{text-align:center;color:#2563eb}
+.subtitle{text-align:center;color:#64748b}
+.card{background:white;padding:20px;border-radius:14px;margin:16px 0;box-shadow:0 3px 12px #00000010}
+select,input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+.delete{background:#dc2626;padding:7px 12px;width:auto;margin-left:10px}
+.progress{height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin:12px 0}
+.bar{height:100%;background:#16a34a;width:0%}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{flex:1;min-width:120px;background:#eff6ff;padding:12px;border-radius:8px;text-align:center}
+.stat strong{display:block;font-size:20px;color:#2563eb;margin-top:5px}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e5e7eb;padding:10px 0;flex-wrap:wrap}
+.small{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<a class="back" href="dashboard.html">🏠 Back to Dashboard</a>
+
+<h1>💰 Savings Plans</h1>
+<p class="subtitle">Choose your savings plan and track your progress.</p>
+
+<div class="card">
+<h3>Select Your Plan</h3>
+<select id="planSelect" onchange="showPlan()">
+<option value="30">30 Days Plan</option>
+<option value="60">60 Days Plan</option>
+<option value="90">90 Days Plan</option>
+<option value="180">180 Days Plan</option>
+<option value="365">365 Days Plan</option>
+</select>
+</div>
+
+<div class="card">
+<h2 id="planTitle">30 Days Plan</h2>
+
+<div class="stats">
+<div class="stat">Total Saved<strong id="total">₹0</strong></div>
+<div class="stat">Completed Days<strong id="completed">0</strong></div>
+<div class="stat">Progress<strong id="percentage">0%</strong></div>
+</div>
+
+<div class="progress"><div class="bar" id="bar"></div></div>
+
+<h3>Add Daily Savings</h3>
+<label>Day Number</label>
+<input type="number" id="day" min="1" placeholder="Enter day number">
+
+<label>Amount (₹)</label>
+<input type="number" id="amount" min="1" placeholder="Enter amount">
+
+<button onclick="saveEntry()">Save Savings</button>
+</div>
+
+<div class="card">
+<h3>📋 Savings Checklist</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+const durations = [30,60,90,180,365];
+
+let all = {};
+try {
+    all = JSON.parse(localStorage.getItem("juvistaPlans")) || {};
+} catch(e) {
+    all = {};
+}
+
+durations.forEach(days => {
+    if (!all[days] || typeof all[days] !== "object" || Array.isArray(all[days])) {
+        all[days] = {};
+    }
+});
+
+function saveData(){
+    localStorage.setItem("juvistaPlans", JSON.stringify(all));
+}
+
+function showPlan(){
+    const days = Number(document.getElementById("planSelect").value);
+    const entries = all[days] || {};
+
+    let total = 0;
+    let completed = 0;
+
+    Object.keys(entries).forEach(day => {
+        const amount = Number(entries[day]);
+        if(Number.isFinite(amount) && amount > 0){
+            total += amount;
+            completed++;
+        }
+    });
+
+    const percentage = Math.min(100, Math.round((completed/days)*100));
+
+    document.getElementById("planTitle").textContent = days + " Days Plan";
+    document.getElementById("total").textContent = "₹" + total.toLocaleString("en-IN");
+    document.getElementById("completed").textContent = completed + "/" + days;
+    document.getElementById("percentage").textContent = percentage + "%";
+    document.getElementById("bar").style.width = percentage + "%";
+
+    let html = "";
+
+    for(let i=1;i<=days;i++){
+        if(entries[i] !== undefined && Number(entries[i]) > 0){
+            html += `
+            <div class="entry">
+                <span>✅ Day ${i} - ₹${Number(entries[i]).toLocaleString("en-IN")}</span>
+                <button class="delete" onclick="deleteEntry(${i})">Delete</button>
+            </div>`;
+        }else{
+            html += `<div class="entry"><span>⬜ Day ${i} - Pending</span></div>`;
+        }
+    }
+
+    document.getElementById("history").innerHTML = html;
+}
+
+function saveEntry(){
+    const days = Number(document.getElementById("planSelect").value);
+    const day = Number(document.getElementById("day").value);
+    const amount = Number(document.getElementById("amount").value);
+
+    if(!Number.isInteger(day) || day < 1 || day > days){
+        alert("Enter a valid day number between 1 and " + days);
+        return;
+    }
+
+    if(!Number.isFinite(amount) || amount <= 0){
+        alert("Enter a valid savings amount");
+        return;
+    }
+
+    all[days][day] = amount;
+    saveData();
+
+    document.getElementById("day").value = "";
+    document.getElementById("amount").value = "";
+
+    showPlan();
+    alert("Savings saved successfully!");
+}
+
+function deleteEntry(day){
+    const days = Number(document.getElementById("planSelect").value);
+
+    if(confirm("Delete savings for Day " + day + "?")){
+        delete all[days][day];
+        saveData();
+        showPlan();
+    }
+}
+
+showPlan();
+</script>
+</body>
+</html>

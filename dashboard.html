@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAVINGS JUVISTA</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#f1f5f9;
+color:#172554;
+}
+
+header{
+background:linear-gradient(120deg,#101b3c,#263f75);
+color:white;
+padding:25px 15px;
+text-align:center;
+}
+
+.container{
+max-width:1000px;
+margin:25px auto;
+padding:15px;
+}
+
+.summary,.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:15px;
+}
+
+.card{
+background:white;
+padding:22px;
+border-radius:14px;
+box-shadow:0 3px 12px #0001;
+position:relative;
+z-index:1;
+}
+
+.card h3{
+margin-top:0;
+color:#334155;
+}
+
+.value{
+font-size:25px;
+font-weight:bold;
+color:#1d4ed8;
+}
+
+.grid{margin-top:25px}
+
+a{
+display:block;
+text-decoration:none;
+color:#1e3a8a;
+font-weight:bold;
+}
+
+a:hover{color:#2563eb}
+
+.small{
+font-size:13px;
+color:#64748b;
+}
+
+button{
+background:#dc2626;
+color:white;
+border:0;
+padding:12px 25px;
+border-radius:8px;
+font-size:16px;
+cursor:pointer;
+margin-top:18px;
+width:100%;
+}
+
+#lockScreen{
+max-width:400px;
+margin:45px auto;
+background:white;
+padding:25px;
+border-radius:15px;
+text-align:center;
+box-shadow:0 4px 15px #0002;
+}
+
+.loginLogo{
+width:230px;
+height:170px;
+object-fit:contain;
+opacity:0.9;
+display:block;
+margin:0 auto 10px;
+}
+
+input{
+width:100%;
+padding:13px;
+margin:12px 0;
+border:1px solid #cbd5e1;
+border-radius:8px;
+font-size:18px;
+text-align:center;
+}
+
+#dashboard{
+display:none;
+position:relative;
+isolation:isolate;
+overflow:hidden;
+}
+
+#dashboard::before{
+content:"";
+position:fixed;
+width:380px;
+height:380px;
+left:50%;
+top:55%;
+transform:translate(-50%,-50%);
+background-image:url("watermark.jpg");
+background-repeat:no-repeat;
+background-position:center;
+background-size:contain;
+opacity:0.13;
+pointer-events:none;
+z-index:0;
+}
+
+#dashboard header,
+#dashboard .container{
+position:relative;
+z-index:1;
+}
+
+#error{color:#dc2626}
+
+@media(max-width:500px){
+#dashboard::before{
+width:260px;
+height:260px;
+}
+.loginLogo{
+width:190px;
+height:140px;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div id="lockScreen">
+
+<img src="watermark.jpg" class="loginLogo" alt="JH JUVISTA Logo">
+
+<h2>🔐 SAVINGS JUVISTA</h2>
+<p>Enter your 4-digit PIN</p>
+
+<input type="password" id="pinInput"
+maxlength="4" inputmode="numeric"
+placeholder="Enter PIN">
+
+<button style="background:#1d4ed8"
+onclick="unlock()">Unlock Dashboard</button>
+
+<p id="error"></p>
+<p><a href="pin.html">Forgot PIN?</a></p>
+
+</div>
+
+<div id="dashboard">
+
+<header>
+<h1>💰 SAVINGS JUVISTA</h1>
+<p>Your Personal Savings Dashboard</p>
+<p id="today"></p>
+</header>
+
+<div class="container">
+
+<div class="summary">
+
+<div class="card">
+<h3>Total Savings</h3>
+<div class="value" id="savings">₹0</div>
+</div>
+
+<div class="card">
+<h3>Total Expenses</h3>
+<div class="value" id="expenses">₹0</div>
+</div>
+
+<div class="card">
+<h3>Total Investments</h3>
+<div class="value" id="investments">₹0</div>
+</div>
+
+<div class="card">
+<h3>Savings Goals</h3>
+<div class="value" id="goals">0</div>
+</div>
+
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>💰 Savings Tracker</h3>
+<a href="index.html">Open Savings Tracker →</a>
+</div>
+
+<div class="card">
+<h3>📅 365 Days Challenge</h3>
+<a href="challenge.html">Open Challenge →</a>
+</div>
+
+<div class="card">
+<h3>🎯 Savings Plans</h3>
+<a href="plans.html">Open Savings Plans →</a>
+</div>
+
+<div class="card">
+<h3>💸 Expense Tracker</h3>
+<a href="expenses.html">Open Expenses →</a>
+</div>
+
+<div class="card">
+<h3>📈 Investment Tracker</h3>
+<a href="investments.html">Open Investments →</a>
+</div>
+
+<div class="card">
+<h3>🏆 Savings Goals</h3>
+<a href="goals.html">Open Goals →</a>
+</div>
+
+<div class="card">
+<h3>📊 Financial Reports</h3>
+<a href="reports.html">Open Reports →</a>
+</div>
+
+<div class="card">
+<h3>⚙️ Settings & Profile</h3>
+<a href="settings.html">Open Settings →</a>
+<button onclick="logout()">🔒 Logout</button>
+</div>
+
+<div class="card">
+<h3>🔐 PIN Security</h3>
+<a href="pin.html">Manage PIN →</a>
+</div>
+
+</div>
+
+<p class="small" style="text-align:center;margin-top:25px">
+SAVINGS JUVISTA © 2026
+</p>
+
+</div>
+</div>
+
+<script>
+let lockTimer;
+
+function readData(key){
+try{
+return JSON.parse(localStorage.getItem(key))||[];
+}
+catch(e){
+return [];
+}
+}
+
+function total(key){
+return readData(key).reduce(function(sum,item){
+return sum+(Number(item.amount)||0);
+},0);
+}
+
+function unlock(){
+const savedPin=localStorage.getItem("juvistaPin");
+const entered=document.getElementById("pinInput").value;
+
+if(!savedPin){
+document.getElementById("error").textContent="Create your PIN first.";
+return;
+}
+
+if(entered===savedPin){
+document.getElementById("lockScreen").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("pinInput").value="";
+loadDashboard();
+resetLockTimer();
+}else{
+document.getElementById("error").textContent="Incorrect PIN. Try again.";
+}
+}
+
+function logout(){
+clearTimeout(lockTimer);
+document.getElementById("dashboard").style.display="none";
+document.getElementById("lockScreen").style.display="block";
+document.getElementById("pinInput").value="";
+document.getElementById("error").textContent="";
+}
+
+function autoLock(){
+logout();
+document.getElementById("error").textContent=
+"Session locked due to inactivity.";
+}
+
+function resetLockTimer(){
+clearTimeout(lockTimer);
+lockTimer=setTimeout(autoLock,120000);
+}
+
+function loadDashboard(){
+document.getElementById("savings").textContent=
+"₹"+total("juvistaSavings").toLocaleString("en-IN");
+
+document.getElementById("expenses").textContent=
+"₹"+total("juvistaExpenses").toLocaleString("en-IN");
+
+document.getElementById("investments").textContent=
+"₹"+total("juvistaInvestments").toLocaleString("en-IN");
+
+document.getElementById("goals").textContent=
+readData("juvistaGoals").length;
+
+document.getElementById("today").textContent=
+new Date().toDateString();
+}
+
+["click","keydown","mousemove","touchstart","scroll"].forEach(
+function(eventName){
+document.addEventListener(eventName,function(){
+if(document.getElementById("dashboard").style.display==="block"){
+resetLockTimer();
+}
+},{passive:true});
+});
+
+document.getElementById("pinInput").addEventListener(
+"keydown",function(e){
+if(e.key==="Enter")unlock();
+});
+</script>
+
+</body>
+</html>

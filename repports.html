@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savings JUVISTA - Financial Reports</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px;color:#1f2937}
+.container{max-width:1000px;margin:auto}
+.back{display:inline-block;background:#2563eb;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;margin-bottom:18px}
+h1{text-align:center;color:#2563eb}
+.card{background:white;padding:20px;border-radius:14px;margin:16px 0;box-shadow:0 3px 12px #00000010}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#eff6ff;padding:16px;border-radius:10px;text-align:center}
+.stat strong{display:block;font-size:23px;color:#2563eb;margin-top:8px}
+.chart{height:280px;position:relative}
+h2{font-size:19px}
+.note{color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<a href="dashboard.html" class="back">🏠 Back to Dashboard</a>
+
+<h1>📊 Financial Reports</h1>
+<p style="text-align:center;color:#64748b">Your savings and expense overview</p>
+
+<div class="card">
+<h2>💰 Savings Summary</h2>
+<div class="grid">
+<div class="stat">Total Savings<strong id="totalSavings">₹0</strong></div>
+<div class="stat">Savings Entries<strong id="savingsCount">0</strong></div>
+<div class="stat">This Month<strong id="monthlySavings">₹0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>💸 Expense Summary</h2>
+<div class="grid">
+<div class="stat">Total Expenses<strong id="totalExpenses">₹0</strong></div>
+<div class="stat">Expense Entries<strong id="expenseCount">0</strong></div>
+<div class="stat">This Month<strong id="monthlyExpenses">₹0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>📈 Daily Savings Analysis</h2>
+<div class="chart"><canvas id="dailySavingsChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>📈 Monthly Savings Analysis</h2>
+<div class="chart"><canvas id="monthlySavingsChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>📉 Daily Expense Analysis</h2>
+<div class="chart"><canvas id="dailyExpenseChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>📉 Monthly Expense Analysis</h2>
+<div class="chart"><canvas id="monthlyExpenseChart"></canvas></div>
+</div>
+
+<div class="card">
+<h2>🍩 Expense Category Analysis</h2>
+<div class="chart"><canvas id="categoryChart"></canvas></div>
+</div>
+
+<p class="note">Reports are calculated from the entries saved in this browser.</p>
+</div>
+
+<script>
+let savings=[];
+let expenses=[];
+
+try{
+savings=JSON.parse(localStorage.getItem("juvistaSavings"))||[];
+expenses=JSON.parse(localStorage.getItem("juvistaExpenses"))||[];
+if(!Array.isArray(savings))savings=[];
+if(!Array.isArray(expenses))expenses=[];
+}catch(e){
+savings=[];
+expenses=[];
+}
+
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function dateKey(date){
+return String(date||"").slice(0,10);
+}
+
+function validAmount(value){
+const n=Number(value);
+return Number.isFinite(n)&&n>0?n:0;
+}
+
+function sum(items,field){
+return items.reduce((total,item)=>total+validAmount(item[field]),0);
+}
+
+const now=new Date();
+const thisMonth=now.getMonth();
+const thisYear=now.getFullYear();
+
+function isThisMonth(date){
+const d=new Date(dateKey(date)+"T00:00:00");
+return !isNaN(d)&&d.getMonth()===thisMonth&&d.getFullYear()===thisYear;
+}
+
+const totalS=sum(savings,"amount");
+const totalE=sum(expenses,"amount");
+
+const monthS=sum(savings.filter(x=>isThisMonth(x.date)),"amount");
+const monthE=sum(expenses.filter(x=>isThisMonth(x.date)),"amount");
+
+document.getElementById("totalSavings").textContent=money(totalS);
+document.getElementById("savingsCount").textContent=savings.length;
+document.getElementById("monthlySavings").textContent=money(monthS);
+
+document.getElementById("totalExpenses").textContent=money(totalE);
+document.getElementById("expenseCount").textContent=expenses.length;
+document.getElementById("monthlyExpenses").textContent=money(monthE);
+
+function aggregate(items,field){
+const result={};
+items.forEach(item=>{
+const key=dateKey(item.date);
+if(!key)return;
+result[key]=(result[key]||0)+validAmount(item[field]);
+});
+return result;
+}
+
+function monthlyAggregate(items){
+const result={};
+items.forEach(item=>{
+const key=dateKey(item.date).slice(0,7);
+if(!key)return;
+result[key]=(result[key]||0)+validAmount(item.amount);
+});
+return result;
+}
+
+function chart(id,type,labels,data,label){
+const canvas=document.getElementById(id);
+if(!canvas)return;
+new Chart(canvas,{
+type:type,
+data:{
+labels:labels,
+datasets:[{
+label:label,
+data:data,
+borderWidth:2,
+tension:0.3,
+backgroundColor:type==="doughnut"?undefined:"rgba(37,99,235,0.55)",
+borderColor:"#2563eb"
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+plugins:{legend:{display:type==="doughnut"}},
+scales:type==="doughnut"?{}:{
+y:{beginAtZero:true}
+}
+}
+});
+}
+
+function dailyChartData(items){
+const map=aggregate(items,"amount");
+const keys=Object.keys(map).sort().slice(-14);
+return {labels:keys,data:keys.map(k=>map[k])};
+}
+
+function monthlyChartData(items){
+const map=monthlyAggregate(items);
+const keys=Object.keys(map).sort().slice(-12);
+return {labels:keys,data:keys.map(k=>map[k])};
+}
+
+const ds=dailyChartData(savings);
+const ms=monthlyChartData(savings);
+const de=dailyChartData(expenses);
+const me=monthlyChartData(expenses);
+
+chart("dailySavingsChart","bar",ds.labels,ds.data,"Daily Savings");
+chart("monthlySavingsChart","line",ms.labels,ms.data,"Monthly Savings");
+chart("dailyExpenseChart","bar",de.labels,de.data,"Daily Expenses");
+chart("monthlyExpenseChart","line",me.labels,me.data,"Monthly Expenses");
+
+const categories={};
+expenses.forEach(item=>{
+const category=item.category||"Other";
+categories[category]=(categories[category]||0)+validAmount(item.amount);
+});
+
+const categoryNames=Object.keys(categories);
+const categoryValues=categoryNames.map(k=>categories[k]);
+
+chart("categoryChart","doughnut",categoryNames,categoryValues,"Expenses by Category");
+</script>
+</body>
+</html>
