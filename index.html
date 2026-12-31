@@ -40,7 +40,7 @@ th{background:#eaf0fa}
 </header>
 
 <div class="container">
-<a class="back" href="dashboard.html">🏠 Back to Dashboard</a>
+<a class="back" href="dashboard.html" onclick="return juvistaGoBack(event)">🏠 Back</a>
 
 <div class="summary">
 <div class="card">
@@ -88,6 +88,27 @@ th{background:#eaf0fa}
 </div>
 
 <script>
+function juvistaGoBack(event){
+if(event)event.preventDefault();
+
+const previousPage=document.referrer;
+
+if(previousPage){
+try{
+const previousURL=new URL(previousPage);
+
+if(previousURL.origin===location.origin &&
+previousURL.href!==location.href){
+history.back();
+return false;
+}
+}catch(e){}
+}
+
+location.href="dashboard.html";
+return false;
+}
+
 let savings=[];
 
 function loadSavings(){
